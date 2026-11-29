@@ -30,14 +30,17 @@ jobs:
             label: linux
             pack-method: tgz
             ext: tar.gz
+            file-name: librsmc.so
           - os: macos-15-intel
             label: osx
             pack-method: tgz
             ext: tar.gz
+            file-name: librsmc.dylib
           - os: windows-2022
             label: win
             pack-method: zip
             ext: zip
+            file-name: rsmc.dll
     runs-on: ${{ matrix.target.os }}
     defaults:
       run:
@@ -45,6 +48,7 @@ jobs:
     env:
       LABEL: ${{ matrix.target.label }}-${{ matrix.arch.label }}
       POSTFIX: ${{ github.event.inputs.tag || github.ref_name }}-${{ matrix.target.label }}-${{ matrix.arch.label }}.${{ matrix.target.ext }}
+      NUGET_PATH: nuget/runtimes/${{ matrix.target.label }}-${{ matrix.arch.label }}/native
     steps:
       - name: Install lld (macOS)
         if: runner.os == 'macOS'
@@ -79,6 +83,21 @@ jobs:
           name: rsmc-${{ env.LABEL }}
           path: dist/rsmc-${{ env.POSTFIX }}
           if-no-files-found: error
+      
+      - name: Make directory for NuGet package
+        if: matrix.arch.name == 'x86-64'
+        run: mkdir -p ${{ env.NUGET_PATH }}
+      
+      - name: Copy binary
+        if: matrix.arch.name == 'x86-64'
+        run: cp -L build/release/${{ matrix.target.file-name }} ${{ env.NUGET_PATH }}/${{ matrix.target.file-name }}
+
+      - name: Upload NuGet part 
+        if: matrix.arch.name == 'x86-64'
+        uses: actions/upload-artifact@v7
+        with:
+          name: nuget-rsmc-${{ env.LABEL }}
+          path: nuget
 
   build-arm64:
     needs: run-tests
@@ -93,14 +112,17 @@ jobs:
             label: linux
             pack-method: tgz
             ext: tar.gz
+            file-name: librsmc.so
           - os: macos-15
             label: osx
             pack-method: tgz
             ext: tar.gz
+            file-name: librsmc.dylib
           - os: windows-11-arm
             label: win
             pack-method: zip
             ext: zip
+            file-name: rsmc.dll
     runs-on: ${{ matrix.target.os }}
     defaults:
       run:
@@ -108,6 +130,7 @@ jobs:
     env:
       LABEL: ${{ matrix.target.label }}-${{ matrix.arch.label }}
       POSTFIX: ${{ github.event.inputs.tag || github.ref_name }}-${{ matrix.target.label }}-${{ matrix.arch.label }}.${{ matrix.target.ext }}
+      NUGET_PATH: nuget/runtimes/${{ matrix.target.label }}-${{ matrix.arch.label }}/native
     steps:
       - name: Install lld (macOS)
         if: runner.os == 'macOS'
@@ -142,6 +165,18 @@ jobs:
           name: rsmc-${{ env.LABEL }}
           path: dist/rsmc-${{ env.POSTFIX }}
           if-no-files-found: error
+      
+      - name: Make directory for NuGet package
+        run: mkdir -p ${{ env.NUGET_PATH }}
+      
+      - name: Copy binary
+        run: cp -L build/release/${{ matrix.target.file-name }} ${{ env.NUGET_PATH }}/${{ matrix.target.file-name }}
+
+      - name: Upload NuGet part 
+        uses: actions/upload-artifact@v7
+        with:
+          name: nuget-rsmc-${{ env.LABEL }}
+          path: nuget
 
   docs:
     needs: [ build-x64, build-arm64 ]
@@ -179,7 +214,7 @@ jobs:
         uses: actions/deploy-pages@v5
 
   release:
-    needs: [ build-x64, build-arm64, deploy-docs ]
+    needs: [ deploy-docs ]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -188,11 +223,24 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Download all platform artifacts
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: rsmc-*
           path: dist
           merge-multiple: true
+
+      - name: Download NuGet artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: nuget-rsmc-*
+          path: nuget
+          merge-multiple: true
+
+      - name: Pack NuGet artifacts
+        working-directory: nuget
+        run: |
+          tar cfvz ../dist/nuget.tar.gz .
+          zip -r ../dist/nuget.zip .
 
       - name: Create or update release
         env:
