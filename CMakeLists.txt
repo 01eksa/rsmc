@@ -16,17 +16,27 @@ target_include_directories(rsmc PUBLIC
 
 add_library(rsmc_warnings INTERFACE)
 target_compile_options(rsmc_warnings INTERFACE
-    $<$<C_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wpedantic>
-    $<$<C_COMPILER_ID:MSVC>:/W4>
+        $<$<C_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra -Wpedantic>
+        $<$<C_COMPILER_ID:MSVC>:/W4>
 )
 target_link_libraries(rsmc PRIVATE rsmc_warnings)
 
-# make binary on linux freestanding to avoid dependency on glibc / musl, but make it optional
-option(RSMC_FREESTANDING "Build rsmc in freestanding mode on linux" ${PROJECT_IS_TOP_LEVEL})
+# make freestanding binary, only for linux / windows
+option(RSMC_FREESTANDING "Build rsmc in freestanding mode on Linux / Windows" ${PROJECT_IS_TOP_LEVEL})
+
 if (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND RSMC_FREESTANDING)
     target_link_options(rsmc PRIVATE -nostdlib -Wl,--no-undefined)
     target_compile_options(rsmc PRIVATE -ffreestanding -fno-stack-protector)
 endif ()
+
+if (CMAKE_SYSTEM_NAME STREQUAL "Windows" AND RSMC_FREESTANDING)
+    if (CMAKE_C_COMPILER_FRONTEND_VARIANT NOT STREQUAL "GNU")
+        message(FATAL_ERROR "Freestanding option for Windows is capable only with GNU frontend")
+    endif ()
+    target_link_options(rsmc PRIVATE -nostdlib -Wl,/noentry -Wl,/nodefaultlib)
+    target_compile_options(rsmc PRIVATE -ffreestanding -fno-stack-protector)
+endif ()
+
 
 file(STRINGS "include/rsmc/version.h" RSMC_MAJOR_LINE REGEX "^[ \t]*#define[ \t]+RSMC_VERSION_MAJOR")
 file(STRINGS "include/rsmc/version.h" RSMC_MINOR_LINE REGEX "^[ \t]*#define[ \t]+RSMC_VERSION_MINOR")
