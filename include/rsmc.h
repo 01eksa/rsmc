@@ -56,6 +56,7 @@ RsmcBoard rsmc_apply_move(RsmcBoard board, RsmcBitMask cell_bit_mask, RsmcPlayer
 RsmcPlayersScore rsmc_get_players_score(RsmcBoard board);
 /**
  * @brief Checks if move is valid.
+ * @remark If cell_bit_mask is invalid (has multiple bits set), the result is undefined.
  *
  * @param board RsmcBoard.
  * @param cell_bit_mask RsmcBitMask of cell where you want to place a piece.
