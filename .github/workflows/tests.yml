@@ -13,54 +13,127 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  general-tests:
-    timeout-minutes: 30
+  tests-linux:
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-26.04, macos-15-intel, windows-2022, ubuntu-26.04-arm, macos-15, windows-11-arm ]
-    runs-on: ${{ matrix.os }}
+        target:
+          - os: ubuntu-26.04
+            label: linux-x64
+
+          - os: ubuntu-26.04-arm
+            label: linux-arm64
+    runs-on: ${{ matrix.target.os }}
     defaults:
       run:
         shell: bash
     steps:
-      - name: Install lld (macOS)
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          brew install lld
-          echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
-
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
       - name: Build
         run: cmake --workflow --preset build-release
 
       - name: Test
         run: ctest --preset release
-  
-  portability-tests:
-      timeout-minutes: 10
-      strategy:
-        matrix:
-          os: 
-            - ubuntu-26.04
-            - ubuntu-26.04-arm
-      runs-on: ${{ matrix.os }}
-      defaults:
-        run:
-          shell: bash
-      steps:
-        - name: Checkout
-          uses: actions/checkout@v7
-          with:
-            fetch-depth: 0
 
-        - name: Build
-          run: cmake --workflow --preset build-release
+      - name: Portability test
+        run: bash test/portability/test-all.bash
 
-        - name: Run tests
-          run: bash test/portability/test-all.bash
+  tests-macos:
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        target:
+          - os: macos-15-intel
+            label: osx-x64
+
+          - os: macos-15
+            label: osx-arm64
+    runs-on: ${{ matrix.target.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install lld
+        run: |
+          brew install lld
+          echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build
+        run: cmake --workflow --preset build-release
+
+      - name: Test
+        run: ctest --preset release
+
+  tests-windows:
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - os: windows-2025-vs2026
+            label: windows-x64
+
+          - os: windows-11-vs2026-arm
+            label: windows-arm64
+    runs-on: ${{ matrix.target.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build
+        run: cmake --workflow --preset build-release
+
+      - name: Test
+        run: ctest --preset release
+
+      - name: Upload DLL for portability tests
+        uses: actions/upload-artifact@v7
+        with:
+          name: portability-dll-${{ matrix.target.label }}
+          path: build/release/rsmc.dll
+          if-no-files-found: error
+          retention-days: 1
+
+
+  portability-tests-windows:
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        target:
+        - os: windows-2022
+          label: windows-x64
+
+        - os: windows-11-arm
+          label: windows-arm64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build (tests on the target system)
+        run: cmake --workflow --preset build-release
+
+      - name: Download DLL built on the newer runner
+        uses: actions/download-artifact@v8
+        with:
+          name: portability-dll-${{ matrix.target.label }}
+          path: portability-dll
+
+      - name: Replace rsmc.dll
+        run: find build/release -name rsmc.dll -exec cp -f portability-dll/rsmc.dll {} \;
+
+      - name: Test
+        run: ctest --preset release
