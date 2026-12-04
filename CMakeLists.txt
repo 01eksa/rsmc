@@ -30,7 +30,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND RSMC_FREESTANDING)
 endif ()
 
 if (CMAKE_SYSTEM_NAME STREQUAL "Windows" AND RSMC_FREESTANDING)
-    if (CMAKE_C_COMPILER_FRONTEND_VARIANT NOT STREQUAL "GNU")
+    if (NOT CMAKE_C_COMPILER_FRONTEND_VARIANT STREQUAL "GNU")
         message(FATAL_ERROR "Freestanding option for Windows is capable only with GNU frontend")
     endif ()
     target_link_options(rsmc PRIVATE -nostdlib -Wl,/noentry -Wl,/nodefaultlib)
