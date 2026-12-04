@@ -106,16 +106,17 @@ jobs:
 
 
   portability-tests-windows:
+    needs: [ tests-windows ]
     timeout-minutes: 20
     strategy:
       matrix:
         target:
-        - os: windows-2022
-          label: windows-x64
+          - os: windows-2022
+            label: windows-x64
 
-        - os: windows-11-arm
-          label: windows-arm64
-    runs-on: ${{ matrix.os }}
+          - os: windows-11-arm
+            label: windows-arm64
+    runs-on: ${{ matrix.target.os }}
     defaults:
       run:
         shell: bash
