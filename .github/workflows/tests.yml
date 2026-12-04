@@ -39,7 +39,7 @@ jobs:
         run: ctest --preset release
 
       - name: Portability test
-        run: bash test/portability/test-all.bash
+        run: sh test/portability/test-all.sh
 
   tests-macos:
     timeout-minutes: 30
