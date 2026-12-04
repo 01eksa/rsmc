@@ -2,7 +2,7 @@
 
 Reversi stateless model in C
 ---
-[![License: LGPL v2.1](https://img.shields.io/badge/License-LGPL_v2.1-blue.svg)](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Latest Stable Version](https://img.shields.io/github/v/release/01eksa/rsmc)](https://github.com/01eksa/rsmc/releases)
 [![Tests](https://github.com/01eksa/rsmc/actions/workflows/tests.yml/badge.svg)](https://github.com/01eksa/rsmc/actions)
 [![CodeQL](https://github.com/01eksa/rsmc/actions/workflows/codeql.yml/badge.svg)](https://github.com/01eksa/rsmc/actions/workflows/codeql.yml)
@@ -10,11 +10,19 @@ Reversi stateless model in C
 
 # Why RSMC?
 
-* **Simplicity:** rsmc is stateless, written in a fully functional style and does just what you expect.
-* **Performance:** rsmc is fast and memory-efficient. It gives you all basic functionality without any overhead.
-* **Safety:** zero dynamic allocations and zero pointers since 1.0, so it's completely memory-safe.
-* **Versatility:** you can use it as it is or build your own wrapper around it: make a state model or use it in other
-  languages (check out [RsmcSharp](https://github.com/01eksa/RsmcSharp)).
+* **Stateless:** a position is just an `RsmcBoard` — two 64-bit bitboards (16 bytes),
+  passed and returned by value. rsmc stores nothing between calls, so you decide how to
+  keep history, undo moves or explore variations, and calling it from several threads
+  is safe by design.
+* **Fast:** move generation and flipping process the whole board at once with bitwise
+  operations, with no allocations along the way. Run the bundled benchmark (`rsmcbench`)
+  to see the numbers on your hardware.
+* **Safe:** no dynamic allocation, no pointers in the API, no global state. There is
+  nothing to leak, free or share, and an invalid move simply returns the board unchanged.
+* **Portable:** plain C11 with no external dependencies; Linux and Windows
+  binaries are freestanding (no libc at all). The plain C interface makes bindings easy,
+  see [RsmcSharp](https://github.com/01eksa/RsmcSharp) for C#.
+* **Free:** MIT licensed.
 
 # Quick Start
 
@@ -24,12 +32,22 @@ You can find ready-to-use binaries [here](https://github.com/01eksa/rsmc/release
 
 ### Compatibility:
 
-|       | Linux | Windows                        | macOS             |
-|-------|-------|--------------------------------|-------------------|
-| x64   | Any*  | Windows 10 / 11 / Server 2022+ | macOS 15+ (Intel) |
-| ARM64 | Any*  | Windows 11 ARM64               | macOS 15+ (ARM64) |
+**IMPORTANT:** This table reflects the current state of the repository and may be ahead of the latest stable release.
+Please pay attention to the compatibility table in the release notes!
 
-\* Linux binaries are built on Ubuntu 26.04 in freestanding mode (zero libc dependencies) and are intended to run on any distribution. They are tested on Alpine 3.24 (`musl`) and Ubuntu 20.04 (older `glibc`) on both `x64` and `ARM64`.\
+|       | Linux | Windows                                       | macOS                      |
+|-------|-------|-----------------------------------------------|----------------------------|
+| x64   | Any*  | Windows Vista / Windows Server 2008 and newer | macOS 15 (Intel) and newer |
+| ARM64 | Any*  | Windows 10 and newer                          | macOS 15 (ARM64) and newer |
+
+\* Linux binaries are built on Ubuntu 26.04 in freestanding mode (zero libc dependencies) and are intended to run on any
+distribution. They are tested on Alpine 3.24 (`musl`) and Ubuntu 20.04 (older `glibc`) on both `x64` and `ARM64`.\
+\
+Windows binaries are PE32+ DLL with PE 6.0, so they should be compatible with every 64-bit Windows since Vista /
+Server 2008.
+However, they are tested on standard GitHub runners (Windows 2022 and Windows 11 ARM), so let me know if you have any
+issues on older systems.
+Note that Windows 10 is the first version with full ARM64 support.
 \
 I tested rsmc on a few architectures. On x64, AVX2 support provides significantly better performance, so I recommend
 using the x86-64-v3 binary if your CPU supports it. Minimal requirements: any AMD Ryzen, Intel starting with Haswell
