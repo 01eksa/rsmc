@@ -36,7 +36,7 @@ jobs:
             pack-method: tgz
             ext: tar.gz
             file-name: librsmc.dylib
-          - os: windows-2022
+          - os: windows-2025-vs2026
             label: win
             pack-method: zip
             ext: zip
@@ -118,7 +118,7 @@ jobs:
             pack-method: tgz
             ext: tar.gz
             file-name: librsmc.dylib
-          - os: windows-11-arm
+          - os: windows-11-vs2026-arm
             label: win
             pack-method: zip
             ext: zip
