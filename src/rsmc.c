@@ -100,9 +100,6 @@ RsmcPlayersScore rsmc_get_players_score(const RsmcBoard board)
 bool rsmc_is_move_valid(const RsmcBoard board, const RsmcBitMask cell_bit_mask,
                         const RsmcPlayer player)
 {
-    if (!rsmc_player_is_valid(player))
-        return false;
-
     if (board.black & cell_bit_mask || board.white & cell_bit_mask) {
         return false;
     }
